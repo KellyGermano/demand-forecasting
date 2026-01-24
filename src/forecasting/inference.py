@@ -7,6 +7,9 @@ import pandas as pd
 from src.forecasting.features import create_all_features, get_feature_columns
 from src.forecasting.models import DemandForecaster
 from src.forecasting.train import ModelRegistry
+from src.utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class DemandPredictor:
@@ -27,7 +30,7 @@ class DemandPredictor:
 
         self.model = DemandForecaster.load(model_path)
         self.model_info = model_info
-        print(f"Loaded model: {self.registry.registry['current_model']}")
+        logger.info("Loaded model", model_id=self.registry.registry['current_model'])
 
     def predict_future(self, historical_data: pd.DataFrame, horizon: int = 7) -> np.ndarray:
         if self.model is None:

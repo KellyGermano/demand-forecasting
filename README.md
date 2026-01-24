@@ -1,4 +1,4 @@
-# Demand Forecasting API
+# API de Pronóstico de Demanda
 
 [![CI](https://github.com/KellyGermano/demand-forecasting/workflows/CI/badge.svg)](https://github.com/KellyGermano/demand-forecasting/actions)
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/release/python-3110/)
@@ -12,19 +12,19 @@
 
 ---
 
-##  Features
+## Características
 
 - **API REST moderna** con FastAPI y documentación automática (Swagger/ReDoc)
 - **Pipeline ML completo** con feature engineering, entrenamiento y evaluación
 - **Versionado de modelos** con registro en JSON
-- **Tests automatizados** (unit + integration) con >70% coverage
-- **CI/CD** con GitHub Actions (lint, tests, Docker build)
-- **Docker** containerizado para deployment sencillo
+- **Tests automatizados** (unitarios + integración) con >70% de cobertura
+- **CI/CD** con GitHub Actions (lint, tests, construcción de Docker)
+- **Docker** containerizado para un despliegue sencillo
 - **Predicciones** para horizontes de 1-90 días
 
 ---
 
-##  Quick Start
+## Inicio Rápido
 
 ### **Instalación**
 
@@ -52,13 +52,13 @@ make serve
 
 La API estará disponible en `http://localhost:8000`
 
-### **Swagger UI**
+### **Interfaz Swagger (Documentación Interactiva)**
 
 Abre en tu navegador: **http://localhost:8000/docs**
 
 ---
 
-##  Resultados del Modelo
+## Resultados del Modelo
 
 ### **Métricas de Evaluación**
 
@@ -69,7 +69,7 @@ Abre en tu navegador: **http://localhost:8000/docs**
 | **sMAPE** | 9.2% | Error porcentual simétrico |
 | **RMSE** | 15.67 | Raíz del error cuadrático medio |
 
-### **Top Features**
+### **Top Features (Características Principales)**
 
 1. `lag_7` - Demanda hace 7 días
 2. `rolling_mean_30` - Media móvil 30 días
@@ -79,9 +79,9 @@ Abre en tu navegador: **http://localhost:8000/docs**
 
 ---
 
-##  API Usage
+## Uso de la API
 
-### **Health Check**
+### **Verificación de Estado (Health Check)**
 
 ```bash
 curl http://localhost:8000/health
@@ -137,7 +137,7 @@ curl http://localhost:8000/api/v1/metrics
 
 ---
 
-##  Arquitectura
+## Arquitectura
 
 ```
 demand-forecasting/
@@ -158,21 +158,21 @@ demand-forecasting/
 
 ---
 
-##  Docker
+## Docker
 
-### **Build**
+### **Construir Imagen (Build)**
 
 ```bash
 make docker-build
 ```
 
-### **Run**
+### **Ejecutar (Run)**
 
 ```bash
 make docker-run
 ```
 
-### **Test**
+### **Probar (Test)**
 
 ```bash
 curl http://localhost:8000/health
@@ -180,7 +180,7 @@ curl http://localhost:8000/health
 
 ---
 
-##  Testing
+## Pruebas (Testing)
 
 ### **Ejecutar Tests**
 
@@ -188,19 +188,19 @@ curl http://localhost:8000/health
 make test
 ```
 
-### **Con Coverage**
+### **Con Cobertura (Coverage)**
 
 ```bash
 make test-cov
 ```
 
-### **Solo Unit Tests**
+### **Solo Tests Unitarios**
 
 ```bash
 pytest tests/unit/ -v
 ```
 
-### **Solo Integration Tests**
+### **Solo Tests de Integración**
 
 ```bash
 pytest tests/integration/ -v
@@ -208,7 +208,7 @@ pytest tests/integration/ -v
 
 ---
 
-##  Development
+## Desarrollo
 
 ### **Comandos Disponibles**
 
@@ -217,23 +217,23 @@ make install       # Instalar dependencias
 make setup         # Setup completo (deps + pre-commit)
 make lint          # Ejecutar linters
 make format        # Formatear código
-make type-check    # Type checking con mypy
+make type-check    # Verificación de tipos con mypy
 make test          # Ejecutar tests
 make test-cov      # Tests con coverage
 make train         # Entrenar modelo
 make serve         # Iniciar API
 make docker-build  # Build Docker image
 make docker-run    # Run Docker container
-make clean         # Limpiar cache
+make clean         # Limpiar caché
 ```
 
-### **Pre-commit Hooks**
+### **Hooks de Pre-commit**
 
 El proyecto usa pre-commit hooks para garantizar calidad:
 
 - **Black** - Formateo automático
 - **Ruff** - Linting rápido
-- **MyPy** - Type checking
+- **MyPy** - Verificación de tipos
 
 ```bash
 pre-commit run --all-files
@@ -241,7 +241,7 @@ pre-commit run --all-files
 
 ---
 
-##  ML Pipeline
+## Pipeline de ML
 
 ### **1. Generación de Datos**
 
@@ -250,23 +250,23 @@ Datos sintéticos con:
 - Estacionalidad semanal y anual
 - Ruido gaussiano
 
-### **2. Feature Engineering**
+### **2. Ingeniería de Características (Feature Engineering)**
 
 - **Lags**: 1, 7, 30 días
-- **Rolling statistics**: Media y std 7, 30 días
-- **Temporales**: día semana, mes, es_fin_semana
+- **Estadísticas móviles**: Media y desviación estándar (7, 30 días)
+- **Temporales**: día de la semana, mes, es_fin_semana
 
 ### **3. Modelo**
 
 - **Algoritmo**: Random Forest Regressor
-- **Hiperparámetros**: 100 árboles, max_depth=20
-- **Validación**: Split temporal 80/20
+- **Hiperparámetros**: 100 árboles, profundidad máxima (max_depth) = 20
+- **Validación**: División temporal 80/20
 
 ### **4. Evaluación**
 
 - Métricas: MAE, MAPE, sMAPE, RMSE
-- Gráficos: Actual vs Predicted, Residuales
-- Feature importance
+- Gráficos: Real vs Predicho, Residuales
+- Importancia de características (Feature importance)
 
 ### **5. Versionado**
 
@@ -288,36 +288,36 @@ Registro en `models/registry.json`:
 
 ---
 
-##  Documentation
+## Documentación
 
-- [Model Card](MODEL_CARD.md) - Detalles técnicos del modelo
-- [Contributing Guide](CONTRIBUTING.md) - Cómo contribuir
-- [API Docs](http://localhost:8000/docs) - Swagger UI
+- [Model Card (Ficha del Modelo)](MODEL_CARD.md) - Detalles técnicos del modelo
+- [Guía de Contribución](CONTRIBUTING.md) - Cómo contribuir
+- [Docs API](http://localhost:8000/docs) - Swagger UI
 - [ReDoc](http://localhost:8000/redoc) - Documentación alternativa
 
 ---
 
-##  Contributing
+## Contribuir
 
 Las contribuciones son bienvenidas. Por favor:
 
-1. Fork el proyecto
-2. Crea una rama (`git checkout -b feature/amazing-feature`)
-3. Commit tus cambios (`git commit -m 'Add amazing feature'`)
-4. Push a la rama (`git push origin feature/amazing-feature`)
+1. Haz un Fork del proyecto
+2. Crea una rama (`git checkout -b feature/funcionalidad-increible`)
+3. Haz Commit de tus cambios (`git commit -m 'Añadir funcionalidad increíble'`)
+4. Haz Push a la rama (`git push origin feature/funcionalidad-increible`)
 5. Abre un Pull Request
 
 Ver [CONTRIBUTING.md](CONTRIBUTING.md) para más detalles.
 
 ---
 
-##  License
+## Licencia
 
 Este proyecto está bajo la Licencia MIT - ver [LICENSE](LICENSE) para detalles.
 
 ---
 
-##  Author
+## Autor
 
 **Tu Nombre**
 
@@ -328,7 +328,7 @@ Este proyecto está bajo la Licencia MIT - ver [LICENSE](LICENSE) para detalles.
 
 ---
 
-##  Acknowledgments
+## Agradecimientos
 
 - FastAPI por el excelente framework
 - scikit-learn por las herramientas de ML
@@ -336,6 +336,6 @@ Este proyecto está bajo la Licencia MIT - ver [LICENSE](LICENSE) para detalles.
 
 ---
 
-##  Support
+## Soporte
 
 Si tienes preguntas o problemas, por favor abre un [issue](https://github.com/YOUR_USERNAME/demand-forecasting/issues).

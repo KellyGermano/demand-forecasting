@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.v1 import forecast, training
 from app.core.settings import settings
@@ -21,14 +22,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Mount static files
+app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
-@app.get("/", tags=["Health"])
+
+@app.get("/", tags=["UI"])
 async def root():
-    return {
-        "status": "ok",
-        "message": "Demand Forecasting API is running",
-        "version": settings.app_version,
-    }
+    return FileResponse("app/static/index.html")
 
 
 @app.get("/health", tags=["Health"])

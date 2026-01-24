@@ -12,6 +12,9 @@ from src.forecasting.evaluate import (
 )
 from src.forecasting.features import create_all_features, get_feature_columns
 from src.forecasting.models import DemandForecaster
+from src.utils.logging_config import configure_logger, get_logger
+
+logger = get_logger(__name__)
 
 
 class ModelRegistry:
@@ -66,7 +69,7 @@ class ModelRegistry:
         }
         self.registry["current_model"] = model_id
         self._save_registry()
-        print(f"Model {model_id} registered successfully.")
+        logger.info("Model registered successfully", model_id=model_id)
 
     def get_current_model(self) -> Optional[Dict[str, Any]]:
         """
@@ -114,68 +117,73 @@ def train_demand_forecasting_model(
         Tuple[DemandForecaster, Dict[str, float], str]: A tuple containing the trained model
                                                         instance, its evaluation metrics, and its ID.
     """
-    print("\n" + "=" * 60)
-    print("DEMAND FORECASTING MODEL TRAINING")
     print("=" * 60)
+    configure_logger()
+    logger.info("Starting Demand Forecasting Model Training")
 
     # 1. Load or Generate Data
     if data_path is None:
-        print("\nGenerating synthetic data...")
+        logger.info("Generating synthetic data...")
         df = generate_synthetic_demand(periods=730, random_seed=random_state)
         save_data(df, "data/raw/demand_data.csv")
     else:
-        print(f"\nLoading data from {data_path}...")
+        logger.info(f"Loading data from {data_path}...")
         df = load_data(data_path)
-    print(f"Loaded {len(df)} records.")
+    logger.info("Data loaded", records=len(df))
 
     # 2. Feature Engineering
-    print("\nCreating features...")
+    logger.info("Creating features...")
     df = create_all_features(df)
     df = df.dropna()
-    print(f"After feature engineering and dropna: {len(df)} records.")
+    logger.info("Feature engineering completed", records=len(df))
 
     # 3. Data Splitting
     split_idx = int(len(df) * (1 - test_size))
     train_df = df.iloc[:split_idx]
     test_df = df.iloc[split_idx:]
-    print(f"\nTrain set: {len(train_df)} records")
-    print(f"Test set:  {len(test_df)} records")
+    logger.info("Data split completed", train_records=len(train_df), test_records=len(test_df))
 
     feature_cols = get_feature_columns()
     X_train, y_train = train_df[feature_cols], train_df["demand"]
     X_test, y_test = test_df[feature_cols], test_df["demand"]
 
     # 4. Model Training
-    print("\nTraining Random Forest model...")
+    logger.info("Training Random Forest model...")
     model = DemandForecaster(
         n_estimators=n_estimators, max_depth=max_depth, random_state=random_state
     )
     model.fit(X_train, y_train)
-    print("Training completed!")
+    logger.info("Training completed")
 
     # 5. Model Evaluation
-    print("\nEvaluating on test set...")
+    logger.info("Evaluating on test set...")
     y_pred = model.predict(X_test)
     metrics = calculate_metrics(y_test.to_numpy(), y_pred)
-    print_metrics(metrics)
+    # print_metrics(metrics) # We still might want to print metrics to stdout for human readability, but let's log them too.
+    logger.info("Model metrics calculated", **metrics)
 
-    print("\nTop 5 important features:")
-    print(model.get_feature_importance().head().to_string(index=False))
+    logger.info("Top 5 important features")
+    # print(model.get_feature_importance().head().to_string(index=False)) # Keeping this as is, or maybe logging as structured data?
+    # Let's simple remove the print for now or log it. Structured logging for complex objects like DF string is tricky.
+    # logging the top feature names and importance as a dictionary is better.
+    top_features = model.get_feature_importance().head().to_dict(orient='records')
+    logger.info("Feature importance", top_features=top_features)
+
 
     # 6. Model Saving and Registration
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     model_id = f"model-{timestamp}"
     model_path = f"models/production/{model_id}.joblib"
 
-    print(f"\nSaving model to {model_path}...")
+    logger.info(f"Saving model to {model_path}...")
     model.save(model_path)
 
-    print("\nRegistering model...")
+    logger.info("Registering model...")
     registry = ModelRegistry()
     registry.register_model(model_id=model_id, model_path=model_path, metrics=metrics)
 
     # 7. Generate Evaluation Plots
-    print("\nGenerating evaluation plots...")
+    logger.info("Generating evaluation plots...")
     y_test_numpy = y_test.to_numpy()  # Use .to_numpy() for mypy compatibility
     plot_predictions(
         y_test_numpy,
@@ -186,7 +194,7 @@ def train_demand_forecasting_model(
     plot_residuals(y_test_numpy, y_pred, save_path="reports/figures/residuals.png")
 
     print("\n" + "=" * 60)
-    print("TRAINING PIPELINE COMPLETED SUCCESSFULLY")
+    logger.info("TRAINING PIPELINE COMPLETED SUCCESSFULLY")
     print("=" * 60 + "\n")
 
     return model, metrics, model_id

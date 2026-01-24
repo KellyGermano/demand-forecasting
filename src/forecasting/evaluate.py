@@ -5,6 +5,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from sklearn.metrics import mean_absolute_error, mean_squared_error
+from src.utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 def calculate_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict[str, float]:
@@ -33,15 +36,12 @@ def calculate_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict[str, float
 
 
 def print_metrics(metrics: dict[str, float]) -> None:
-    """Prints the evaluation metrics in a formatted way."""
-    print("\n" + "=" * 50)
-    print("MODEL EVALUATION METRICS")
-    print("=" * 50)
-    print(f"MAE (Mean Absolute Error):      {metrics['mae']:.2f}")
-    print(f"RMSE (Root Mean Squared Error): {metrics['rmse']:.2f}")
-    print(f"MAPE (Mean Abs % Error):        {metrics['mape']:.2f}%")
-    print(f"sMAPE (Symmetric MAPE):         {metrics['smape']:.2f}%")
-    print("=" * 50 + "\n")
+    """Prints the evaluation metrics in a formatted way (deprecated, use logging)."""
+    # Keeping this for backward compatibility if needed, but logging is preferred.
+    logger.info("Evaluation metrics", **metrics)
+
+    # We can still print to stdout if we really want, but let's stick to logging as requested.
+    # If the user wants to see it in the console, the logger is configured to print to console in dev.
 
 
 def plot_predictions(
@@ -72,7 +72,8 @@ def plot_predictions(
         save_path = Path(save_path)
         save_path.parent.mkdir(parents=True, exist_ok=True)
         plt.savefig(save_path, dpi=300, bbox_inches="tight")
-        print(f"Plot saved to {save_path}")
+        plt.savefig(save_path, dpi=300, bbox_inches="tight")
+        logger.info("Plot saved", save_path=str(save_path))
 
     plt.close()
 
@@ -106,7 +107,8 @@ def plot_residuals(
         save_path = Path(save_path)
         save_path.parent.mkdir(parents=True, exist_ok=True)
         plt.savefig(save_path, dpi=300, bbox_inches="tight")
-        print(f"Residuals plot saved to {save_path}")
+        plt.savefig(save_path, dpi=300, bbox_inches="tight")
+        logger.info("Residuals plot saved", save_path=str(save_path))
 
     plt.close()
 

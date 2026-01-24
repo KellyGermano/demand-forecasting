@@ -5,6 +5,9 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
+from src.utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class DemandForecaster:
@@ -112,7 +115,7 @@ class DemandForecaster:
         filepath = Path(filepath)
         filepath.parent.mkdir(parents=True, exist_ok=True)
         joblib.dump(self, filepath)
-        print(f"Model saved to {filepath}")
+        logger.info("Model saved", filepath=str(filepath))
 
     @staticmethod
     def load(filepath: str | Path) -> "DemandForecaster":
@@ -125,7 +128,7 @@ class DemandForecaster:
         Returns:
             DemandForecaster: The loaded model instance.
         """
-        print(f"Loading model from {filepath}")
+        logger.info("Loading model", filepath=str(filepath))
         return joblib.load(filepath)
 
 
