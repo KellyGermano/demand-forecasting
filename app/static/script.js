@@ -1,4 +1,4 @@
-let chartInstance = null;
+let currentPredictions = [];
 
 async function checkHealth() {
     try {
@@ -22,12 +22,12 @@ async function loadMetrics() {
         const response = await fetch('/api/v1/metrics');
         if (response.ok) {
             const data = await response.json();
-            document.getElementById('mae-value').textContent = data.mae.toFixed(2);
-            document.getElementById('mape-value').textContent = data.mape.toFixed(1) + '%';
-            document.getElementById('rmse-value').textContent = data.rmse.toFixed(2);
-
-            // Simular fecha del modelo si no viene
-            document.getElementById('model-date').textContent = new Date().toLocaleDateString();
+            const { metrics, created_at, model_id } = data;
+            document.getElementById('mae-value').textContent = metrics.mae.toFixed(2);
+            document.getElementById('mape-value').textContent = metrics.mape.toFixed(1) + '%';
+            document.getElementById('rmse-value').textContent = metrics.rmse.toFixed(2);
+            document.getElementById('model-date').textContent =
+                created_at ? new Date(created_at).toLocaleDateString() : model_id;
         }
     } catch (e) {
         console.error('Failed to load metrics', e);
@@ -37,19 +37,24 @@ async function loadMetrics() {
 async function updateForecast() {
     const btn = document.getElementById('predict-btn');
     const horizonInput = document.getElementById('horizon-input');
-    const horizon = horizonInput.value;
+    if (!horizonInput.reportValidity()) return;
+    const result = document.getElementById('forecast-status');
 
     btn.disabled = true;
     btn.textContent = 'Calculando...';
+    result.textContent = '';
 
     try {
-        const response = await fetch(`/api/v1/forecast?horizon=${horizon}`);
+        const response = await fetch(`/api/v1/forecast?horizon=${horizonInput.value}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
 
-        renderChart(data.predictions);
+        currentPredictions = data.predictions;
+        renderChart(currentPredictions);
+        result.textContent = `Pronóstico de ${data.horizon} días · Día 1: ${currentPredictions[0].toFixed(2)} unidades`;
     } catch (e) {
         console.error('Forecast failed', e);
-        alert('Error al obtener predicciones');
+        result.textContent = 'No se pudo actualizar el pronóstico.';
     } finally {
         btn.disabled = false;
         btn.textContent = 'Actualizar Predicción';
@@ -57,71 +62,70 @@ async function updateForecast() {
 }
 
 function renderChart(predictions) {
-    const ctx = document.getElementById('forecastChart');
+    const canvas = document.getElementById('forecastChart');
+    const { width, height } = canvas.parentElement.getBoundingClientRect();
+    const plotWidth = canvas.clientWidth || width;
+    const plotHeight = canvas.clientHeight || height;
+    const pixelRatio = window.devicePixelRatio || 1;
+    canvas.width = Math.round(plotWidth * pixelRatio);
+    canvas.height = Math.round(plotHeight * pixelRatio);
 
-    // Generar etiquetas de fecha
-    const labels = Array.from({ length: predictions.length }, (_, i) => {
-        const d = new Date();
-        d.setDate(d.getDate() + i + 1);
-        return d.toLocaleDateString();
-    });
+    const ctx = canvas.getContext('2d');
+    ctx.scale(pixelRatio, pixelRatio);
+    const left = 48;
+    const right = plotWidth - 16;
+    const top = 18;
+    const bottom = plotHeight - 42;
+    const min = Math.floor(Math.min(...predictions) / 10) * 10;
+    const max = Math.max(min + 10, Math.ceil(Math.max(...predictions) / 10) * 10);
+    const x = (index) => predictions.length === 1
+        ? (left + right) / 2
+        : left + index / (predictions.length - 1) * (right - left);
+    const y = (value) => bottom - (value - min) / (max - min) * (bottom - top);
 
-    if (chartInstance) {
-        chartInstance.destroy();
+    ctx.font = '12px system-ui';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (let tick = 0; tick <= 4; tick++) {
+        const value = min + tick * (max - min) / 4;
+        ctx.fillText(value.toLocaleString('es'), left - 8, y(value));
+        ctx.beginPath();
+        ctx.moveTo(left, y(value));
+        ctx.lineTo(right, y(value));
+        ctx.stroke();
     }
 
-    chartInstance = new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: labels,
-            datasets: [{
-                label: 'Demanda Predicha',
-                data: predictions,
-                borderColor: '#818cf8',
-                backgroundColor: 'rgba(129, 140, 248, 0.1)',
-                borderWidth: 3,
-                tension: 0.4,
-                fill: true,
-                pointBackgroundColor: '#c084fc',
-                pointBorderColor: '#fff',
-                pointHoverBackgroundColor: '#fff',
-                pointHoverBorderColor: '#c084fc'
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    labels: { color: '#94a3b8' }
-                },
-                tooltip: {
-                    mode: 'index',
-                    intersect: false,
-                    backgroundColor: 'rgba(15, 23, 42, 0.9)',
-                    titleColor: '#f8fafc',
-                    bodyColor: '#cbd5e1',
-                    borderColor: 'rgba(255,255,255,0.1)',
-                    borderWidth: 1
-                }
-            },
-            scales: {
-                y: {
-                    grid: { color: 'rgba(255, 255, 255, 0.05)' },
-                    ticks: { color: '#94a3b8' }
-                },
-                x: {
-                    grid: { display: false },
-                    ticks: { color: '#94a3b8' }
-                }
-            }
-        }
+    ctx.strokeStyle = '#a5b4fc';
+    ctx.fillStyle = '#a5b4fc';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    predictions.forEach((value, index) => {
+        if (index === 0) ctx.moveTo(x(index), y(value));
+        else ctx.lineTo(x(index), y(value));
     });
+    ctx.stroke();
+    predictions.forEach((value, index) => {
+        ctx.beginPath();
+        ctx.arc(x(index), y(value), 2.5, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.textAlign = 'center';
+    ctx.fillText('Día 1', left, bottom + 21);
+    if (predictions.length > 1) {
+        ctx.textAlign = 'right';
+        ctx.fillText(`Día ${predictions.length}`, right, bottom + 21);
+    }
 }
 
-// Inicialización
 document.addEventListener('DOMContentLoaded', () => {
     checkHealth();
-    loadMetrics(); // Intentar cargar métricas
-    updateForecast(); // Cargar forecast inicial
+    loadMetrics();
+    updateForecast();
+    window.addEventListener('resize', () => {
+        if (currentPredictions.length) renderChart(currentPredictions);
+    });
 });

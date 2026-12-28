@@ -156,3 +156,9 @@ button:disabled {
     margin-top: 4rem;
     font-size: 0.875rem;
 }
+
+#forecastChart {
+    display: block;
+    width: 100%;
+    height: 100%;
+}

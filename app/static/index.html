@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Demand Forecasting Dashboard</title>
     <link rel="stylesheet" href="/static/style.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -38,16 +37,18 @@
         </div>
 
         <div class="chart-container">
-            <canvas id="forecastChart"></canvas>
+            <canvas id="forecastChart" role="img" aria-label="Gráfico de demanda pronosticada por día"></canvas>
         </div>
 
         <div class="controls">
             <div style="display: flex; flex-direction: column; gap: 0.5rem">
-                <label style="color: var(--text-secondary); font-size: 0.875rem">Horizonte (días)</label>
-                <input type="number" id="horizon-input" value="30" min="1" max="90">
+                <label for="horizon-input" style="color: var(--text-secondary); font-size: 0.875rem">Horizonte (días)</label>
+                <input type="number" id="horizon-input" value="30" min="1" max="90" required>
             </div>
             <button onclick="updateForecast()" id="predict-btn">Actualizar Predicción</button>
         </div>
+
+        <p id="forecast-status" role="status"></p>
 
         <footer class="footer">
             <p>Powered by FastAPI & Scikit-Learn</p>
