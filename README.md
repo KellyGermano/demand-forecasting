@@ -24,6 +24,10 @@
 
 ---
 
+## Demo pública
+
+[Explorar el pronóstico de 1 a 90 días](https://kellygermano.com/demand-forecasting/). La demo visualiza predicciones precalculadas con un modelo entrenado sobre 730 días de demanda sintética. Puedes consultar el CSV de ejemplo y cómo se generó desde la propia página.
+
 ## Inicio Rápido
 
 ### **Instalación**
