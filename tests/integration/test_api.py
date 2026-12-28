@@ -1,5 +1,4 @@
-from pathlib import Path
-
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -11,9 +10,8 @@ def test_root_endpoint():
     response = client.get("/")
 
     assert response.status_code == 200
-    data = response.json()
-    assert data["status"] == "ok"
-    assert "version" in data
+    assert response.headers["content-type"].startswith("text/html")
+    assert "/static/script.js" in response.text
 
 
 def test_health_endpoint():
@@ -27,26 +25,25 @@ def test_health_endpoint():
     assert "model_available" in data
 
 
-def test_forecast_without_model():
-    registry_path = Path("models/registry.json")
-    if not registry_path.exists() or not Path("models/production").exists():
-        response = client.get("/api/v1/forecast?horizon=7")
-        assert response.status_code in [503, 500]
+def test_forecast_without_model(tmp_path, monkeypatch):
+    from app.core.settings import settings
 
-
-def test_forecast_with_valid_horizon():
+    monkeypatch.setattr(settings, "registry_path", str(tmp_path / "registry.json"))
     response = client.get("/api/v1/forecast?horizon=7")
+    assert response.status_code == 503
 
-    if response.status_code == 200:
-        data = response.json()
-        assert "predictions" in data
-        assert "horizon" in data
-        assert "model_id" in data
-        assert "metrics" in data
 
-        assert len(data["predictions"]) == 7
-        assert data["horizon"] == 7
-        assert all(isinstance(p, (int, float)) for p in data["predictions"])
+@pytest.mark.parametrize("query,horizon", [("", 7), ("?horizon=3", 3)])
+def test_forecast_with_bundled_model(query, horizon):
+    response = client.get(f"/api/v1/forecast{query}")
+    assert response.status_code == 200, response.text
+    data = response.json()
+
+    assert data["horizon"] == horizon
+    assert len(data["predictions"]) == horizon
+    assert all(isinstance(value, (int, float)) for value in data["predictions"])
+    assert data["model_id"] == client.get("/api/v1/models/current").json()["model_id"]
+    assert "mae" in data["metrics"]
 
 
 def test_forecast_with_invalid_horizon():
@@ -57,52 +54,28 @@ def test_forecast_with_invalid_horizon():
     assert response.status_code == 422
 
 
-def test_forecast_with_default_horizon():
-    response = client.get("/api/v1/forecast")
-
-    if response.status_code == 200:
-        data = response.json()
-        assert data["horizon"] == 7
-
-
-def test_train_model_endpoint():
+def test_train_model_endpoint(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     response = client.post(
         "/api/v1/models/train",
         json={"test_size": 0.2, "n_estimators": 10, "max_depth": 10, "random_state": 42},
     )
 
-    if response.status_code == 200:
-        data = response.json()
-        assert data["status"] == "success"
-        assert "model_id" in data
-        assert "metrics" in data
-        assert "mae" in data["metrics"]
-        assert "mape" in data["metrics"]
-
-
-def test_get_current_model():
-    response = client.get("/api/v1/models/current")
-
-    if response.status_code == 200:
-        data = response.json()
-        assert "model_id" in data
-        assert "info" in data
-    elif response.status_code == 404:
-        data = response.json()
-        assert "detail" in data
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["status"] == "success"
+    assert "mae" in data["metrics"]
+    assert "mape" in data["metrics"]
+    current = client.get("/api/v1/models/current")
+    assert current.status_code == 200
+    assert current.json()["model_id"] == data["model_id"]
+    assert client.get("/api/v1/forecast").status_code == 200
 
 
 def test_get_metrics():
     response = client.get("/api/v1/metrics")
-
-    if response.status_code == 200:
-        data = response.json()
-        assert "metrics" in data
-        assert "model_id" in data
-        assert "model_type" in data
-    elif response.status_code == 404:
-        data = response.json()
-        assert "detail" in data
+    assert response.status_code == 200, response.text
+    assert {"metrics", "model_id", "model_type"} <= response.json().keys()
 
 
 def test_openapi_docs():

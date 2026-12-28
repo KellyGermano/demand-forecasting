@@ -37,7 +37,7 @@ def test_model_predict_without_training(sample_data_with_features):
 
     model = DemandForecaster()
 
-    with pytest.raises(ValueError, match="Model not trained yet"):
+    with pytest.raises(ValueError, match="Model has not been trained yet"):
         model.predict(X)
 
 

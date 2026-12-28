@@ -1,5 +1,4 @@
 from pathlib import Path
-from typing import Optional
 
 import numpy as np
 import pandas as pd
@@ -15,8 +14,8 @@ logger = get_logger(__name__)
 class DemandPredictor:
     def __init__(self, registry_path: str | Path = "models/registry.json"):
         self.registry = ModelRegistry(registry_path)
-        self.model: Optional[DemandForecaster] = None
-        self.model_info: Optional[dict] = None
+        self.model: DemandForecaster | None = None
+        self.model_info: dict | None = None
         self._load_current_model()
 
     def _load_current_model(self) -> None:
@@ -30,7 +29,7 @@ class DemandPredictor:
 
         self.model = DemandForecaster.load(model_path)
         self.model_info = model_info
-        logger.info("Loaded model", model_id=self.registry.registry['current_model'])
+        logger.info("Loaded model", model_id=self.registry.registry["current_model"])
 
     def predict_future(self, historical_data: pd.DataFrame, horizon: int = 7) -> np.ndarray:
         if self.model is None:
@@ -39,22 +38,19 @@ class DemandPredictor:
         predictions = []
         current_data = historical_data.copy()
 
-        for step in range(horizon):
-            df_with_features = create_all_features(current_data)
-            df_with_features = df_with_features.dropna()
+        feature_columns = get_feature_columns()
+        for _ in range(horizon):
+            next_date = current_data["date"].max() + pd.Timedelta(days=1)
+            next_row = pd.DataFrame({"date": [next_date], "demand": [np.nan]})
+            current_data = pd.concat([current_data, next_row], ignore_index=True)
+            features = create_all_features(current_data).iloc[[-1]][feature_columns]
 
-            if len(df_with_features) == 0:
+            if features.isna().any(axis=None):
                 raise ValueError("Not enough historical data to create features")
 
-            last_row = df_with_features.iloc[[-1]]
-            X = last_row[get_feature_columns()]
-
-            pred = self.model.predict(X)[0]
-            predictions.append(pred)
-
-            next_date = current_data["date"].max() + pd.Timedelta(days=1)
-            new_row = pd.DataFrame({"date": [next_date], "demand": [pred]})
-            current_data = pd.concat([current_data, new_row], ignore_index=True)
+            prediction = self.model.predict(features)[0]
+            predictions.append(prediction)
+            current_data.loc[current_data.index[-1], "demand"] = prediction
 
         return np.array(predictions)
 
@@ -87,7 +83,7 @@ def predict_demand(
     return {
         "predictions": predictions.tolist(),
         "horizon": horizon,
-        "model_id": model_info.get("created_at"),
+        "model_id": predictor.registry.registry["current_model"],
         "model_type": model_info.get("model_type"),
         "metrics": model_info.get("metrics", {}),
     }

@@ -1,14 +1,13 @@
 import json
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any
 
 from src.forecasting.data import generate_synthetic_demand, load_data, save_data
 from src.forecasting.evaluate import (
     calculate_metrics,
     plot_predictions,
     plot_residuals,
-    print_metrics,
 )
 from src.forecasting.features import create_all_features, get_feature_columns
 from src.forecasting.models import DemandForecaster
@@ -49,7 +48,7 @@ class ModelRegistry:
         self,
         model_id: str,
         model_path: str,
-        metrics: Dict[str, float],
+        metrics: dict[str, float],
         model_type: str = "RandomForest",
     ) -> None:
         """
@@ -71,7 +70,7 @@ class ModelRegistry:
         self._save_registry()
         logger.info("Model registered successfully", model_id=model_id)
 
-    def get_current_model(self) -> Optional[Dict[str, Any]]:
+    def get_current_model(self) -> dict[str, Any] | None:
         """
         Retrieves metadata for the currently active model.
 
@@ -83,7 +82,7 @@ class ModelRegistry:
             return None
         return self.registry["models"].get(current_model_id)
 
-    def get_all_models(self) -> Dict[str, Any]:
+    def get_all_models(self) -> dict[str, Any]:
         """
         Retrieves all models from the registry.
 
@@ -94,12 +93,12 @@ class ModelRegistry:
 
 
 def train_demand_forecasting_model(
-    data_path: Optional[str] = None,
+    data_path: str | None = None,
     test_size: float = 0.2,
     n_estimators: int = 100,
     max_depth: int = 20,
     random_state: int = 42,
-) -> Tuple[DemandForecaster, Dict[str, float], str]:
+) -> tuple[DemandForecaster, dict[str, float], str]:
     """
     Executes the full model training pipeline.
 
@@ -166,9 +165,8 @@ def train_demand_forecasting_model(
     # print(model.get_feature_importance().head().to_string(index=False)) # Keeping this as is, or maybe logging as structured data?
     # Let's simple remove the print for now or log it. Structured logging for complex objects like DF string is tricky.
     # logging the top feature names and importance as a dictionary is better.
-    top_features = model.get_feature_importance().head().to_dict(orient='records')
+    top_features = model.get_feature_importance().head().to_dict(orient="records")
     logger.info("Feature importance", top_features=top_features)
-
 
     # 6. Model Saving and Registration
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")

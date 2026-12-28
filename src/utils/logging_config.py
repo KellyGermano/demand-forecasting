@@ -4,6 +4,7 @@ from typing import Any
 
 import structlog
 
+
 def configure_logger(
     level: str = "INFO",
     json_format: bool = False,
@@ -51,6 +52,7 @@ def configure_logger(
         wrapper_class=structlog.stdlib.BoundLogger,
         cache_logger_on_first_use=True,
     )
+
 
 def get_logger(name: str | None = None) -> Any:
     return structlog.get_logger(name)

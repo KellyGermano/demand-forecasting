@@ -17,7 +17,7 @@
 - **API REST moderna** con FastAPI y documentación automática (Swagger/ReDoc)
 - **Pipeline ML completo** con feature engineering, entrenamiento y evaluación
 - **Versionado de modelos** con registro en JSON
-- **Tests automatizados** (unitarios + integración) con >70% de cobertura
+- **Tests automatizados** (unitarios + integración)
 - **CI/CD** con GitHub Actions (lint, tests, construcción de Docker)
 - **Docker** containerizado para un despliegue sencillo
 - **Predicciones** para horizontes de 1-90 días
@@ -29,25 +29,27 @@
 ### **Instalación**
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/demand-forecasting.git
+git clone https://github.com/KellyGermano/demand-forecasting.git
 cd demand-forecasting
 
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
 
-make setup
+python -m pip install -r requirements.txt
 ```
 
-### **Entrenar Modelo**
+### **Entrenar un modelo (opcional)**
 
 ```bash
-make train
+python scripts/train_model.py
 ```
+
+El repositorio incluye un modelo entrenado y datos sintéticos para probar la API directamente.
 
 ### **Iniciar API**
 
 ```bash
-make serve
+python -m uvicorn app.main:app
 ```
 
 La API estará disponible en `http://localhost:8000`
@@ -60,22 +62,7 @@ Abre en tu navegador: **http://localhost:8000/docs**
 
 ## Resultados del Modelo
 
-### **Métricas de Evaluación**
-
-| Métrica | Valor | Descripción |
-|---------|-------|-------------|
-| **MAE** | 12.34 | Error absoluto medio |
-| **MAPE** | 8.5% | Error porcentual medio |
-| **sMAPE** | 9.2% | Error porcentual simétrico |
-| **RMSE** | 15.67 | Raíz del error cuadrático medio |
-
-### **Top Features (Características Principales)**
-
-1. `lag_7` - Demanda hace 7 días
-2. `rolling_mean_30` - Media móvil 30 días
-3. `lag_30` - Demanda hace 30 días
-4. `day_of_week` - Día de la semana
-5. `rolling_mean_7` - Media móvil 7 días
+Consulta MAE, RMSE, MAPE y sMAPE del modelo activo en `/api/v1/metrics`.
 
 ---
 
@@ -163,13 +150,13 @@ demand-forecasting/
 ### **Construir Imagen (Build)**
 
 ```bash
-make docker-build
+docker build -t demand-forecasting -f docker/Dockerfile .
 ```
 
 ### **Ejecutar (Run)**
 
 ```bash
-make docker-run
+docker run --rm -p 127.0.0.1:8000:8000 demand-forecasting
 ```
 
 ### **Probar (Test)**
@@ -185,13 +172,13 @@ curl http://localhost:8000/health
 ### **Ejecutar Tests**
 
 ```bash
-make test
+python -m pytest
 ```
 
 ### **Con Cobertura (Coverage)**
 
 ```bash
-make test-cov
+python -m pytest --cov=src --cov=app
 ```
 
 ### **Solo Tests Unitarios**
@@ -210,33 +197,10 @@ pytest tests/integration/ -v
 
 ## Desarrollo
 
-### **Comandos Disponibles**
-
 ```bash
-make install       # Instalar dependencias
-make setup         # Setup completo (deps + pre-commit)
-make lint          # Ejecutar linters
-make format        # Formatear código
-make type-check    # Verificación de tipos con mypy
-make test          # Ejecutar tests
-make test-cov      # Tests con coverage
-make train         # Entrenar modelo
-make serve         # Iniciar API
-make docker-build  # Build Docker image
-make docker-run    # Run Docker container
-make clean         # Limpiar caché
-```
-
-### **Hooks de Pre-commit**
-
-El proyecto usa pre-commit hooks para garantizar calidad:
-
-- **Black** - Formateo automático
-- **Ruff** - Linting rápido
-- **MyPy** - Verificación de tipos
-
-```bash
-pre-commit run --all-files
+ruff check .
+black --check .
+mypy src/ app/
 ```
 
 ---
@@ -291,7 +255,6 @@ Registro en `models/registry.json`:
 ## Documentación
 
 - [Model Card (Ficha del Modelo)](MODEL_CARD.md) - Detalles técnicos del modelo
-- [Guía de Contribución](CONTRIBUTING.md) - Cómo contribuir
 - [Docs API](http://localhost:8000/docs) - Swagger UI
 - [ReDoc](http://localhost:8000/redoc) - Documentación alternativa
 
@@ -338,4 +301,4 @@ Este proyecto está bajo la Licencia MIT - ver [LICENSE](LICENSE) para detalles.
 
 ## Soporte
 
-Si tienes preguntas o problemas, por favor abre un [issue](https://github.com/YOUR_USERNAME/demand-forecasting/issues).
+Si tienes preguntas o problemas, por favor abre un [issue](https://github.com/KellyGermano/demand-forecasting/issues).

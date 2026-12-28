@@ -22,7 +22,7 @@ def create_rolling_features(
 
 def create_temporal_features(df: pd.DataFrame, date_col: str = "date") -> pd.DataFrame:
     df = df.copy()
-    df["day_of_week"] = df[date_col].dt.dayofweek
+    df["day_of_week"] = df[date_col].dt.day_of_week
     df["month"] = df[date_col].dt.month
     df["day_of_month"] = df[date_col].dt.day
     df["week_of_year"] = df[date_col].dt.isocalendar().week

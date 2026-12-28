@@ -6,7 +6,7 @@
 **Version**: 1.0.0  
 **Date**: October 2024  
 **Model Type**: Random Forest Regressor  
-**Framework**: scikit-learn 1.3+  
+**Framework**: scikit-learn 1.7.2
 
 ### Description
 

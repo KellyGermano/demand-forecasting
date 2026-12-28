@@ -3,7 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from src.forecasting.train import train_demand_forecasting_model
+from src.forecasting.train import train_demand_forecasting_model  # noqa: E402
 
 
 def main():
